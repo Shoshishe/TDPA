@@ -1,0 +1,43 @@
+@startuml deployment
+
+!theme mono
+database "Database" {
+  component "PostgreSQL"
+  folder "mapnikTablespace" {
+  }
+  folder "clientdataTablespace" {
+  }
+}
+
+database Valkey
+
+
+node "NGINX" {
+
+}
+node "Native device" 
+node "Non-native device" {
+    component "Browser"
+}
+
+[Native device]-->[NGINX]
+[Non-native device]-->[NGINX]
+
+node "Static Server" {
+    component "httpd"
+}
+[NGINX]-->[Static Server]
+
+node "Web-server" {
+    component "go"
+    component "glibc"
+    component "UNIX-compatible OS"
+}
+
+[NGINX]-->[Web-server]
+
+[Web-server]-->[Database]: TCP-IP
+[Web-server]-->[Valkey]: TCP-IP
+
+
+@enduml

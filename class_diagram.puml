@@ -1,0 +1,434 @@
+@startuml classdiagram
+!theme mono
+namespace entities {
+    class User {
+        - userId int
+        - email string
+        - fullName string
+        - rating float
+        - phoneNumber string
+        - bankCard string
+        - password string
+    }
+
+    enum comfortType {
+        Luxury
+        Standard
+        Express
+    }
+
+    enum servicesType {
+        WithChildSeat
+        IsSlavDriver
+        ElectroCar
+    }
+
+    class Driver {
+        - driverId int
+        - fullName string
+        - email string
+        - rating float
+        - phoneNumber string
+        - carModel string
+        - creditCard string
+        - servicesType []ServiceType
+        - password string
+    }
+
+    class Tarif {
+        - services []servicesType
+        - comfort  comfortType
+    }
+
+    comfortType*-->Tarif
+    servicesType*->Tarif
+    Tarif*->Order
+
+    struct Point {
+        GeoLocation string
+        AdressName  string
+    }
+
+    Point*-->Order
+
+    enum OrderStatus {
+        StatusAccepted
+        StatusCancelled
+        StatusPending
+    }
+
+    class Order {
+        orderId          int
+        issuedAt         DateTime
+        issuedBy         userId
+        acceptedBy       userId
+        startDestination Point
+        endDestination   Point
+        mustPassPoints   []Point
+        tarif            Tarif
+        status           OrderStatus
+    }
+}
+
+namespace controllers {
+    class Middleware << (S,Aquamarine) >> {
+        - authMiddleware service_interfaces.TokenAuth
+        + UserIdentity(req *http.Request) (int, error)
+        + EnableCors(writer http.ResponseWriter)
+
+    }
+    class Controller {
+        authController AuthController
+        driver driverController
+        user userController
+        + RegisterRoutes(mux *http.ServeMux)
+    }
+
+    authController*-->Controller
+    userController*-->Controller
+    driverController*-->Controller
+
+    class userAuthController {
+        - service service_interfaces.UserAuthorization
+        - middleware middleware.Middleware
+        + SignUpAsUser(writer http.ResponseWriter, req *http.Request)
+        + SignInAsUser(writer http.ResponseWriter, req *http.Request)
+    }
+
+
+    class driverAuthController {
+        - service service_interfaces.DriverAuthorization
+        - middleware middleware.Middleware
+        + SignUpAsUser(writer http.ResponseWriter, req *http.Request)
+        + SignInAsUser(writer http.ResponseWriter, req *http.Request)
+    }
+
+    class authController {
+        - driverAuth driverAuthController
+        - userAuth userAuthController
+    }
+
+    driverAuthController*--->authController
+    userAuthController*--->authController
+
+    class userController {
+        - service service_interfaces.User
+        - middleware middleware.Middleware
+        - attachBankCard(writer http.ResponseWriter, req *http.Request)
+        - orderTaxi(writer http.ResponseWriter, req *http.Request)
+        - cancelOrder(writer http.ResponseWriter, req *http.Request)
+        - registerUser(mux *http.ServeMux)
+    }
+
+    class driverController {
+        - service service_interfaces.DriverNotOrchestrated
+        - middleware middleware.Middleware
+        - attachBankCard(writer http.ResponseWriter, req *http.Request)
+        - getCurrentStats(writer http.ResponseWriter, req *http.Request)
+        - registerDriver(mux *http.ServeMux)
+    }
+
+    class driverDispatchmentController {
+        - dispatcher service_interfaces.DriverOrchestration
+        - acceptOrder(writer http.ResponseWriter, req *http.Request)
+        - declineOrder(writer http.ResponseWriter, req *http.Request)
+    }
+    driverDispatchmentController-*Controller
+}
+
+namespace Services {
+
+    namespace Models {
+        namespace Request {
+            namespace Models {
+                class UserRequestModel {
+                     - phoneNumber string
+                     - password string
+                }
+                class DriverRequestModel {
+                    - fullName string
+                    - phoneNumber string
+                    - password string
+                }
+            }
+            namespace Mappers {
+                 class MapperFunctions {
+                    //There are no classes here, too unreasonable
+                }
+            }
+        }
+        namespace Response {
+            namespace Models {
+                class UserResponseModel {
+                     - email string
+                     - fullName string
+                     - phoneNumber string
+                     - password
+                }
+                class DriverResponseModel {
+                     - fullName string
+                     - email string
+                     - rating float
+                     - phoneNumber string
+                     - password string
+                }
+                class OrderResponseModel {
+                    startDestination Point
+                    endDestination   Point
+                    mustPassPoints   []Point
+                    timeToPass int
+                }
+            }
+            namespace Mappers {
+                class MapperFunctions {
+                    //There are no classes here, too unreasonable
+                }
+            }
+        }
+    }
+
+    class OrderOrchestrationService {
+        -  orderService Order
+        -  mapService Map
+        -  emailNotificationService EmailNotify
+        -  clientNotificationService ClientNotify
+        -  balancerService Balancer
+    }
+
+    class UserAuthOrchestrationService {
+        -  authService UserAuthorization
+        -  clientNotifications NotificationService
+    }
+
+    class DriverAuthOrchestrationService {
+        -  authService DriverAuthorization
+        -  clientNotifications NotificationService
+    }
+
+    class DriverOrchestrationService {
+        - clientNotificationService ClientNotify
+        - balancerService Balancer
+        - driverService Driver
+    }
+
+    namespace ServiceInterfaces {
+        
+        interface OrderOrchestrator {
+            OrchestateOrderCreation(order request.Order) (error)
+            OrchestrateOrderCancellation(orderId int) (error)
+        }
+
+        interface DriverOrchestrator {
+            OrchestrateOrderAccept(orderId int) (error)
+            OrchestrateOrderEnd(orderId int) (error)
+        }
+
+        interface EmailNotify {
+            NotifyByEmail(email *string, order entities.Order) (error)
+        }
+
+        interface ClientNotify {
+            AddNotificationClient(connectionId int) (error)
+            Notify(connectionId int, message *string)
+        }
+
+        interface Balancer {
+            - LaunchBalancer() (error)
+            - AddOrderToBalancer(order entities.Order) (error)
+            - AddDriverToBalancer(driver entities.Driver) (error)
+            - DeleteDriverFromBalancer() 
+            - DeleteOrderFromBalancer()   
+            - ListenToBalancesStream() (responses <-chan struct{Order, Driver}, errChan <-chan error)
+        }
+
+        interface UserAuthorization {
+            TokenAuth
+            + AddUser(user request.ClientSignUpModel) error
+            + GetUser(phoneNumber string, password string) (*response.UserAuthModel, error)
+        }
+
+        interface DriverAuthorization {
+            TokenAuth
+            + AddDriver(driver request.DriverSignUpModel) error
+            + GetDriver(username string, password string) (*response.DriverAuthModel, error)
+        }
+
+        interface TokenAuth {
+            + GenerateToken(email, password string) (string, error)
+	        + ParseToken(accessToken string) (int, error)
+        }
+
+        interface AuthorizationAgregate  {
+            UserAuthorization
+            DriverAuthorization
+            
+        }
+
+        TokenAuth--*AuthorizationAgregate
+        UserAuthorization--*AuthorizationAgregate
+        DriverAuthorization--*AuthorizationAgregate
+
+        interface Map {
+            + GetDistance(points []entities.Point) (int, error)
+            + ConstructPath(points []entities.Point) ([]response.Point, error)
+            + GetAllPoints() ([]response.Point, error)
+        }
+
+        interface Order {
+            + CreateOrder(order request.Order) (error)
+            + CancelOrder(orderId int) (error)
+        }
+
+        interface User {
+            + GetRecentOrders(userId int) ([]entities.Order,error)
+            + DeclineChat(userId int) (error)
+            + AcceptChat(userId int) (error)
+        }
+
+        interface UserAuthOrchestrated {
+            + OrchestrateAddUser(user request.ClientSignUpModel) (error)
+            + OrchestrateGetUser(phoneNumber string, password string)
+        }
+
+        interface DriverAuthOrchestrated {
+            + OrchestrateAddDriver(driver requsest.DriverSignUpModel) (error)
+            + OrchestrateGetDriver(phoneNumber string, password string) (response.Driver, error)
+        }
+
+        interface DriverOrchestrated {
+            + EndOrder(orderId int) (error)
+            + AcceptOrder(orderId int) (error)
+        }
+      
+        interface Driver {
+            DriverOrchestrated
+            DriverNonOrchestrated
+        }
+
+        interface DriverNonOrchestrated {
+            + GetStatistics(driverId int) (response.Statistics, error)
+            + RequestChat(userId int) (error)
+        }
+
+        DriverOrchestrated--*Driver
+        DriverNonOrchestrated--*Driver
+    }
+
+    ServiceInterfaces.EmailNotify .....|> EmailNotificationService
+    ServiceInterfaces.ClientNotify .....|> ClientNotificationService
+    ServiceInterfaces.AuthorizationAgregate .....|> AuthServices
+    ServiceInterfaces.Order .....|> OrderService
+    ServiceInterfaces.Map .....|> MapService
+    ServiceInterfaces.Driver .....|> DriverService
+    ServiceInterfaces.User .....|> UserService
+    ServiceInterfaces.Balancer .....|> BalancerService
+    ServiceInterfaces.OrderOrchestrator .....|> OrderOrchestrationService
+    ServiceInterfaces.DriverOrchestrator .....|> DriverOrchestrationService
+    ServiceInterfaces.DriverAuthOrchestrated .....|> DriverAuthOrchestrationService
+    ServiceInterfaces.UserAuthOrchestrated .....|> UserAuthOrchestrationService
+    ClientNotificationService --* NotificationService
+    EmailNotificationService --* NotificationService
+
+    BalancerService ---* DriverOrchestrationService
+    NotificationService ---* DriverOrchestrationService
+    NotificationService ---* OrderOrchestrationService
+    BalancerService ---* OrderOrchestrationService
+
+    class BalancerService {
+        - pairsStream chan struct {entities.Order, entities.Driver}
+        - errorsStream chan error
+    }
+
+    class EmailNotificationService{}
+
+    class ClientNotificationService{}
+
+    class NotificationService 
+    {
+        emailNotifications service_interfaces.EmailNotify
+        clientNotifications service_interfaces.ClientNotify
+    }
+    class UserService {}
+    class DriverService {}
+    class MapService {}
+    class AuthServices {}
+    class OrderService {}
+
+    class ServiceAgregate {
+        - userAuthOrchestrationService ServiceInterfaces.UserAuthOrchested
+        - driverAuthOrchestrationService ServiceInterfaces.DriverAuthOrchestrated
+        - driverOrchestrationService ServiceInterfaces.DriverOrchestrator
+        - orderOrchestrationService ServiceInterfaces.OrderOrchestrator
+        - notifService ServiceInterfaces.NotificationService
+        - userService ServiceInterfaces.User
+        - driverService ServiceInterfaces.Driver
+        - orderService ServiceInterfaces.Order
+        - mapService ServiceInterfaces.Map
+        - authService ServiceInterfaces.Authorization
+    }
+    UserAuthOrchestrationService --* ServiceAgregate 
+    DriverAuthOrchestrationService --* ServiceAgregate 
+    DriverOrchestrationService --* ServiceAgregate
+    OrderOrchestrationService --* ServiceAgregate
+    UserService --* ServiceAgregate
+    DriverService --* ServiceAgregate
+    MapService --* ServiceAgregate
+    AuthServices --* ServiceAgregate
+    OrderService --* ServiceAgregate
+}
+
+namespace Repository {
+
+    namespace RepositoryInterfaces {
+
+        interface MapRepository {
+            GetPointsInArea(startPoint utils.Point, endPoint utils.Point) ([]utils.Point, error)
+            GetAllPoints() ([]utils.Points, error)
+        }
+
+        interface OrderRepository {
+            AddOrder(order entities.Order) (error)
+            DeleteOrder(orderId int) (error)
+            GetOrders(userId int) ([]entities.Order, error)
+        }
+
+        interface UserAuthRepository {
+            AddUser(entities.User) (error)
+            GetUser(userId int) (entities.User, error)
+        }
+
+        interface DriverAuthRepository {
+            AddDriver(entities.Driver) (error)
+            GetDriver(driverId int) (entities.Driver, error)
+        }
+
+        interface ClientConnectionsRepository {
+            AddConnection(role roleType, clientId int, connectionId int) (error)
+            GetConnected() (clientIds []int, error)
+            RemoveConnection(clientId int) (error)
+        }
+
+    }
+
+    RepositoryInterfaces.MapRepository ..|> MongoMapRepository
+    RepositoryInterfaces.OrderRepository ..|> MongoOrderRepository
+    RepositoryInterfaces.DriverAuthRepository ..|> MongoDriverRepository
+    RepositoryInterfaces.UserAuthRepository ..|> MongoUserRepository
+    RepositoryInterfaces.ClientConnectionsRepository ..|> MongoClientConnectionsRepository
+    class MongoMapRepository {}
+    class MongoOrderRepository {}
+    class MongoUserRepository {}
+    class MongoDriverRepository {}
+    class MongoClientConnectionsRepository {}
+    class Repository {
+        - mapRepo RepositoryInterfaces.MapRepository
+        - orderRepo RepositoryInterfaces.OrderRepository
+        - driverRepo RepositoryInterfaces.DriverRepository
+        - userRepo RepositoryInterfaces.UserRepository
+    }
+    MongoMapRepository ---* Repository 
+    MongoOrderRepository ---* Repository
+    MongoUserRepository ---* Repository
+    MongoDriverRepository ---* Repository
+    MongoClientConnectionsRepository ---* Repository
+}

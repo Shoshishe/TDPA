@@ -1,0 +1,61 @@
+@startuml interaction
+'HEAVY-HEAVY TODOOOOOOOOOOOOOOO'
+<style>
+  activityDiagram {
+    .conditional {
+      FontSize: 14;
+      FontStyle: italic;
+      BackGroundColor: #f0f0f0;
+      DiagonalCorner: 15;
+      BackGroundColor: #159edd
+    }
+  }
+</style>
+(A)
+
+start
+ partition "**ref**" {
+    :Check current orders;
+} 
+:; <<conditional>>
+split
+   -[#black]->Non-empty;
+    partition "**ref**" {
+    :View pending order;
+  } 
+split again
+  end
+end split
+
+:; <<conditional>>
+split
+   -[#black]->Non-empty;
+    partition "**ref**" {
+    :View pending order;
+  } 
+split again
+  end
+end split
+
+
+'  repeat while (Did you receive an order?) is (no) not (yes)
+'  :View an order;
+'  if (Did you accept) then (yes)
+'  :Get route;
+'  if (Is grace period active?) then (yes) 
+'  repeat
+'  repeat while (Did client decline) is (no) not (yes)
+'  (A)
+'  detach
+'  else (no)
+'     :Drive to start point; 
+'     :Confirm client arrival;
+'     :Drive to destination;
+'     :Confirm order end;
+'     stop
+'  endif   
+'  else (no)
+'  (A)
+'  detach
+
+@enduml

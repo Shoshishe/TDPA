@@ -1,0 +1,43 @@
+@startuml activity 
+header activity diagrams
+Title Client ordering activity
+start
+:Set route;
+:Choose payment method;
+:Send order to nearby taxists;
+repeat
+repeat while (Taxist accepted?) is (no) not (yes)
+:Get order information;
+repeat
+if (Did you decline?) then (no) 
+else (yes) 
+stop
+end if
+repeat while (Grace period active?) is (yes) not (no)
+:Take a car;
+stop
+
+(A)
+start
+ repeat
+ repeat while (Did you receive an order?) is (no) not (yes)
+ :View an order;
+ if (Did you accept) then (yes)
+ :Get route;
+ if (Is grace period active?) then (yes) 
+ repeat
+ repeat while (Did client decline) is (no) not (yes)
+ (A)
+ detach
+ else (no)
+    :Drive to start point;
+    :Confirm client arrival;
+    :Drive to destination;
+    :Confirm order end;
+    stop
+ endif   
+ else (no)
+ (A)
+ detach
+
+@enduml 

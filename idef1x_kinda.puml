@@ -1,0 +1,96 @@
+@startuml idef1style
+
+
+hide <<round>> stereotype
+<style>
+.round {
+    RoundCorner 40
+}
+</style>
+
+entity "User" {
+    id 
+    --
+    name
+    surname
+    patronymic
+    email
+    password
+}
+
+entity "Performer" <<round>> {
+    id
+    user_id (FK)
+    car_id: (FK)
+    --
+}
+
+entity "Car" <<round>> {
+    id
+    owner_id (FK)
+    --
+    live_point
+    mark
+    plate_num
+}
+
+entity "User_role" {
+    id
+    --
+    description
+}
+
+entity "Order" {
+    id 
+    --
+    user_id (FK)
+    order_start
+    order_end
+    payment_id 
+}
+
+entity "Tariff" <<round>> {
+    id
+    --
+    name
+    coefficient
+}
+
+entity "Payment" <<round>> {
+    id
+    order_id (FK) 
+    --
+    sum
+    stamp
+}
+
+entity "Route" <<round>> {
+    id
+}
+
+entity "Geo_point" {
+    lon 
+    lat
+}
+
+entity "Map_point" {
+    id
+    --
+    street
+    house_num
+    lon
+    lat
+}
+
+User ||..o{Order 
+User }o-{User_role
+User |o-{Performer
+Performer-{Car
+Order -{Payment
+Order -{Route
+Order -{Tariff
+Route ||-o{Map_point
+Car-{Geo_point
+Map_point-{Geo_point
+
+@enduml

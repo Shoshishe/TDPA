@@ -1,0 +1,43 @@
+@startuml usecases
+!theme mono
+skinparam usecase {
+  DefaultFontName Fira Mono
+}
+actor Driver
+actor User
+left to right direction
+
+Driver-->(Sign in / Sign up)
+Driver-->(Chat with client)
+(Chat with client)..>(Establish connection): <includes>
+(Chat with client)..>(Send message to client): <includes>
+Driver-->(View order info)
+(View order info)..>(Preview order):<includes>
+Driver-->(Accept an order)
+Driver-->(Decline an order)
+Driver-->(Confirm client arrival)
+Driver-->(End an order)
+Driver-->(Rate user)
+Driver-->(View daily statistics)
+Driver-->(Get a route to destination)
+
+(Accept an order)<...(Request taxi):<option>
+(Decline an order)<...(Request taxi):<option>
+User-->(Sign in / Sign Up)
+User-->(Get most used routes history)
+User-->(Select route points)
+User-->(Request taxi)
+User-->(Pay for taxi)
+(Pay for taxi)..>(Pay with credit card):<Includes>
+(Pay with credit card)..>(Register credit card):<Requires>
+(Pay for taxi)..>(Pay with physical money):<Includes>
+User-->(Register credit card)
+User-->(Get time and fare estimate)
+User-->(Chat with driver)
+(Chat with driver)..>(Establish connection): <includes> 
+(Chat with driver)..>(Send messgaes to driver): <includes>
+User-->(Cancel a request)
+(Cancel a request)..>(View request status): <includes>
+User-->(Rate Driver)
+User-->(Accept chat with driver)
+User-->(Decline chat with driver)

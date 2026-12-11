@@ -1,0 +1,61 @@
+@startuml objectDiag
+!theme mono
+object End {
+    lat=53.912091
+    lon=27.594754
+    Adress=г.Минск,ул.Гикало 9
+}
+
+object Start {
+    lat=53.930152
+    lon=27.588951
+    Address=г.Минск,ул.Леонида Беды 4А
+}
+
+object Order {
+    orderID="b0dddef9-db44-4367-a7cb-828b22b03asdd"
+    issuedAt="2026-11-19T16:39:57+03:00"
+    issuedBy="b0dddef9-db44-4367-a7cb-828b22b031bd"
+    acceptedBy=""
+    status=Pending
+}
+
+object Tariff {
+    comfortType=Standard
+    services=[ElectroCar,WithChildSeat]
+}
+
+Start o-- Order
+End o-- Order
+Tariff o-- Order
+
+object DriverDispatcherController 
+
+object BalancerQueue {
+    propositions [{Driver,Order}]
+    drivers: []
+    orders:  []
+}
+
+BalancerQueue o-- OrderOrchestrator
+
+object CurrentPosition {
+    lat=53.920174
+    lon=27.589957
+}
+
+Driver o-- CurrentPosition
+
+object Driver {
+    fullName=Hanusevich Maksim Aliaksandrovich
+    email=mymaksatik@gmail.com
+    rating=4.5
+    phoneNumber=+375291435499
+}
+
+Order <-- BalancerQueue
+Driver <-- BalancerQueue
+
+OrderOrchestrator *-- DriverDispatcherController
+
+@enduml

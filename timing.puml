@@ -1,0 +1,24 @@
+@startuml timing
+concise "Searching" as S
+concise "User" as U
+
+@0
+U is "Created Order"
+@50
+S is Searching
+@100
+S is "Is canceled?"
+@+50
+U -> S: Race condition
+@120
+S is "Send offer"
+@130
+U is "Offer sent?"
+@150
+U is "Cancel for driver"
+@160
+S is "Marked offer as sent"
+@200
+U is Idle
+
+@enduml

@@ -1,0 +1,39 @@
+@startuml package
+!theme mono
+package "Models" {
+      package "Requests" 
+      package "Responses"
+}
+package "Services" {
+    package "Mappers"
+}
+
+package "Repositories" {
+    package "Contracts"
+    package "Postgres" {
+        package "Stored"
+    }
+}
+
+package "Controllers" { 
+    package "Utils" {
+      package "JSON" 
+      package "DateTime"
+    }
+    package "Errors"
+}
+
+package "Entities" {
+    package "Errors"
+}
+
+package "IOC" 
+
+[Services]-->[Models]: <<imports>>
+[Controllers]-->[Models]: <<imports>>
+[Controllers]-->[Services]: <<imports>>
+[Services]-->[Entities]: <<imports>>
+[Services]-->[Repositories]: <<imports>>
+[IOC]-->[Controllers]: <<imports>>
+
+@enduml

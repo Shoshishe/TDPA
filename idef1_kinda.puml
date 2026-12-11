@@ -1,0 +1,63 @@
+@startuml idef1style
+
+
+hide <<round>> stereotype
+<style>
+.round {
+    RoundCorner 40
+}
+</style>
+
+entity "Client" {
+    name
+    surname
+    patronymic
+    email
+    password
+}
+
+entity "Driver" <<round>> {
+    name
+    surname
+    patronymic
+    email
+    password
+}
+
+entity "Car" <<round>> {
+    mark
+    plate_num
+    color
+}
+
+
+entity "Order" {
+    order_start
+    order_end
+    payment
+}
+
+entity "Tariff" <<round>> {
+    name
+    price_coefficient
+    amenities
+}
+
+entity "Payment" <<round>> {
+    sum
+    stamp
+}
+
+entity "Route" <<round>> {
+    Points
+}
+
+
+Client ||..o{Order: Creates
+Driver--{Car : has
+Order --{Payment
+Order --{Route
+Order --{Tariff
+Car -{Order
+
+@enduml

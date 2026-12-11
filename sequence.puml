@@ -1,0 +1,37 @@
+@startuml seq
+' !theme mono
+actor User 
+actor Driver order 2
+box "IN" #AliceBlue
+participant UserFrontend
+participant Backend
+participant DB
+participant DriverFrontend
+User->UserFrontend++: Выбрать залогиниться в систему
+UserFrontend->Backend++: GET /sign-up/
+UserFrontend->Backend++:Устанавливает соединение через Websocket
+Backend->DB++: Запросить пользователя по паролю и номеру
+DB->Backend--:Вернуть пользователя по паролю и номеру
+Backend->UserFrontend--:Отправить пару Access,Refresh
+UserFrontend->User--:Сохранить локально Access, Refresh в http-only куки
+
+User->UserFrontend: Оформить заказ
+UserFrontend->Backend:POST /api/order/create
+Backend->DB++:Сохранение заказа
+loop Каждые 10 секунд
+Backend->DB: получение списка водителей и расстояний до заказа
+Backend->Backend: балансировка заказов
+    opt выбранный заказ не был отправлен минутами ранее
+    Backend->DriverFrontend: Отправка заказа
+    end
+    DriverFrontend->Driver: Отображение заказов
+end loop
+opt
+Driver->DriverFrontend: Отмена заказа
+DriverFrontend->Backend: POST /api/driver/decline/{driverId}/{orderId}
+Backend->Backend: Balancer.Remove(driverId)
+end
+Driver->DriverFrontend: Принятие заказа
+DriverFrontend->Backend--: POST /api/driver/accept/{driverId}/{orderId}
+Backend->UserFrontend: Отправляет сообщение о принятии заказа
+UserFrontend->User: Отображает состояние заказа

@@ -1,0 +1,14 @@
+@startuml state
+hide empty description
+[*]-->Pending
+Pending-->Asigned: new driver found
+Asigned-->Pending: driver declined the order
+Asigned-->Canceled: user canceled the order
+Asigned-->Arrived: driver arrived on the spot
+Arrived-->Canceled: user canceled the order (with penalties)
+Arrived-->InProgress: driver confirmed the pickup
+InProgress-->Completed: driver confirmed the delivery
+Completed-->Finished: user paid for the order
+Canceled-->[*] 
+Finished-->[*]
+@enduml 

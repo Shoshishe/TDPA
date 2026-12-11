@@ -1,0 +1,45 @@
+@startuml component
+
+!theme mono
+database "PrimaryDatabase" { 
+  folder "mapnikTablespace" {
+    [MapIndices]
+    [MapTables]
+  }
+  folder "clientdataTablespace" {
+  }
+}
+
+database DistributedCache
+
+cloud {
+  [Static renderer]
+}
+
+[Static renderer] --> "MapTables"
+
+
+package "Client" {
+    folder "Backend components" {
+        [Balancer services]
+        [Driver services]
+        [Client services]
+        [Map services]
+        [Order services]
+        queue MessageQueue
+        [Balancer services]-->MessageQueue 
+        [Order services]-->MessageQueue
+        [Driver services]->MessageQueue
+    }
+    [Load Balancer]
+    Websocket - [Client components]
+    HTTP - [Backend components]
+}
+[Client components]-->[Static renderer]
+[Backend components]-->DistributedCache
+[Client components]-->[Load Balancer]
+[Load Balancer]-->[Backend components]
+
+
+
+@enduml

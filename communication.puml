@@ -1,0 +1,26 @@
+@startuml communication
+!theme mono
+left to right direction
+actor User
+rectangle OrderController
+rectangle OrderService
+rectangle OrderDB
+rectangle BalancerService
+rectangle NotificationService
+rectangle DriverController
+actor Driver
+
+User->OrderController: 1. CreateOrder()
+OrderController-->OrderService: 2. AddOrder()
+OrderService->OrderDB: 3. AddOrder()
+OrderDB-->OrderService: 4. return success
+OrderService->BalancerService: 5. enqueueOrder()
+BalancerService->NotificationService: 6. sendDriver()
+NotificationService-->DriverController: 7. <-selectedDriver
+DriverController-->Driver: 8. Send notification
+Driver-->DriverController: 9. acceptOrder()
+DriverController->BalancerService: 10. enqueueDriver()
+BalancerService->OrderController: 11. <-changedOrder()
+OrderController-->User: 12. Accepted order
+
+@enduml
